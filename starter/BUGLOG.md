@@ -5,7 +5,7 @@ and two complaints can point to the same bug.
 
 | # | Complaint(s) | Symptom (what people saw) | Root cause (file, function, why it was wrong) | Fix | Test that proves it |
 | --- | --- | --- | --- | --- | --- |
-| 1 | C? | | | | `test/...test.js`: "test name" |
+| 1 | C5 | Customers typing `+91`, `91`, `0`, or hyphens in their phone number got `400 INVALID_PHONE`. | `src/phone.js`, `normalisePhone`: only stripped spaces and did not strip hyphens or leading `+91`, `91` (12 digits), or `0` (11 digits). | Strip spaces and hyphens, then strip leading `+91`, `91` (when 12 digits), or `0` (when 11 digits) before checking `/^[6-9]\d{9}$/`. | `test/holds.test.js`: "one phone number may hold at most 2 slots at a time, however it is written" |
 | 2 | | | | | |
 
 ## The migration I added
