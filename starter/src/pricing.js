@@ -1,5 +1,6 @@
 // Slot prices in paise. booking-rules.md section 2.
 import { readFile } from 'node:fs/promises';
+import { weekdayOf } from './ist.js';
 
 const BASE_PAISE = {
   box_cricket: { offPeak: 80000, peak: 140000, late: 100000 },
@@ -18,12 +19,12 @@ async function loadSpecialDates() {
 export async function priceFor(pitch, date, hour) {
   const table = BASE_PAISE[pitch.sport];
   let price = table.offPeak;
-  if (hour > 17) price = table.peak;
+  if (hour >= 17) price = table.peak;
   if (hour >= 23) price = table.late;
 
   const special = await loadSpecialDates();
-  const day = new Date(date).getDay(); // 0 = Sunday ... 6 = Saturday
-  if (day === 0 || day === 6 || special.dates.includes(date)) {
+  const day = weekdayOf(date);
+  if (day === 'Sun' || day === 'Sat' || special.dates.some((d) => d.date === date)) {
     price += special.surchargePaise;
   }
   return price;

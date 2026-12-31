@@ -8,7 +8,12 @@
  *   80050      -> '₹800.50'     (paise shown only when they are not zero)
  */
 export function formatRupees(paise) {
-  return `₹${paise.toLocaleString('en-US')}`;
+  const rupees = paise / 100;
+  const hasPaise = paise % 100 !== 0;
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: hasPaise ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 /** '18:00' -> '6 pm', '06:00' -> '6 am', '12:00' -> '12 noon', '24:00' -> 'midnight' */

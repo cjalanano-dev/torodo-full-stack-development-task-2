@@ -29,7 +29,12 @@ export function openHours(pitch, date) {
   const { venue } = pitch;
   if (venue.closedDays.includes(weekdayOf(date))) return [];
   const open = Number(venue.opens.slice(0, 2));
-  const close = Number(venue.closes.slice(0, 2));
+
+  const closes = venue.lateClose?.days.includes(weekdayOf(date))
+    ? venue.lateClose.closes
+    : venue.closes;
+  const close = Number(closes.slice(0, 2));
+
   const hours = [];
   for (let h = open; h < close; h++) hours.push(h);
   return hours;
@@ -41,7 +46,7 @@ export function slotExists(slot) {
 
 /** When the slot starts, in milliseconds since 1970. */
 export function slotStartMs(date, hour) {
-  return new Date(`${date}T${hh(hour)}:00`).getTime();
+  return new Date(`${date}T${hh(hour)}:00+05:30`).getTime();
 }
 
 /** True if a free slot may be held right now (section 3: notice and how far ahead). */
@@ -53,8 +58,8 @@ export function isBookable(date, hour, now) {
 export async function gridFor(db, pitch, date, now) {
   const rows = db.prepare(
     `SELECT slot_id, status FROM holds
-     WHERE pitch_id = ? AND slot_id LIKE ? AND status IN ('active', 'confirmed')`,
-  ).all(pitch.id, `${pitch.id}-${date}-%`);
+     WHERE pitch_id = ? AND slot_id LIKE ? AND (status = 'confirmed' OR (status = 'active' AND expires_at > ?))`,
+  ).all(pitch.id, `${pitch.id}-${date}-%`, now);
   const state = new Map();
   for (const row of rows) {
     if (row.status === 'confirmed' || state.get(row.slot_id) === 'booked') state.set(row.slot_id, 'booked');
